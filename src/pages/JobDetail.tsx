@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, MapPin, Clock, Building2, Send, ExternalLink } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, Building2, Send } from "lucide-react";
 
 const JobDetail = () => {
   const { id } = useParams();
@@ -37,17 +37,6 @@ const JobDetail = () => {
       return data;
     },
   });
-
-  const isExternalApply =
-    selectedJob?.apply_method === "link" && /^https?:\/\//i.test(selectedJob.apply_url ?? "");
-
-  const handleApply = () => {
-    if (isExternalApply && selectedJob?.apply_url) {
-      window.open(selectedJob.apply_url, "_blank", "noopener,noreferrer");
-    } else {
-      setIsDialogOpen(true);
-    }
-  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -113,10 +102,9 @@ const JobDetail = () => {
               </div>
               <Button
                 className="bg-primary hover:bg-accent text-white font-semibold h-12 px-8 rounded-xl transition-all duration-300 shadow-md hover:shadow-lg"
-                onClick={handleApply}
+                onClick={() => setIsDialogOpen(true)}
               >
                 Apply For This Position
-                {isExternalApply && <ExternalLink className="ml-2 h-4 w-4" />}
               </Button>
             </header>
 
@@ -132,10 +120,9 @@ const JobDetail = () => {
 
             <Button
               className="w-full sm:w-auto bg-primary hover:bg-accent text-white font-semibold h-12 px-8 rounded-xl transition-all duration-300 shadow-md hover:shadow-lg"
-              onClick={handleApply}
+              onClick={() => setIsDialogOpen(true)}
             >
               Apply For This Position
-              {isExternalApply && <ExternalLink className="ml-2 h-4 w-4" />}
             </Button>
           </article>
         )}
