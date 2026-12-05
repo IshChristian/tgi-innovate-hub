@@ -168,6 +168,8 @@ export type Database = {
       }
       jobs: {
         Row: {
+          apply_method: string
+          apply_url: string | null
           created_at: string | null
           department: string
           description: string
@@ -181,6 +183,8 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          apply_method?: string
+          apply_url?: string | null
           created_at?: string | null
           department: string
           description: string
@@ -194,6 +198,8 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          apply_method?: string
+          apply_url?: string | null
           created_at?: string | null
           department?: string
           description?: string

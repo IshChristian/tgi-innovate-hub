@@ -19,21 +19,27 @@ interface Job {
   requirements: string;
   sort_order: number;
   published: boolean;
+  apply_method: string;
+  apply_url: string | null;
 }
+
+const emptyForm = {
+  title: "",
+  department: "",
+  location: "",
+  type: "Full-time",
+  description: "",
+  requirements: "",
+  sort_order: 0,
+  published: true,
+  apply_method: "form" as "form" | "link",
+  apply_url: "",
+};
 
 const JobsManager = () => {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState({
-    title: "",
-    department: "",
-    location: "",
-    type: "Full-time",
-    description: "",
-    requirements: "",
-    sort_order: 0,
-    published: true,
-  });
+  const [formData, setFormData] = useState(emptyForm);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -49,12 +55,22 @@ const JobsManager = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    const applyUrl = formData.apply_url.trim();
+    if (formData.apply_method === "link" && !/^https?:\/\//i.test(applyUrl)) {
+      toast({ title: "Invalid application link", description: "Enter a full URL starting with http:// or https://", variant: "destructive" });
+      return;
+    }
+    const payload = {
+      ...formData,
+      apply_url: formData.apply_method === "link" ? applyUrl : null,
+    };
+
     try {
       if (editingId) {
         // Edit flow
         const { error } = await supabase
           .from("jobs")
-          .update(formData)
+          .update(payload)
           .eq("id", editingId);
 
         if (error) throw error;
@@ -65,7 +81,7 @@ const JobsManager = () => {
         fetchJobs();
       } else {
         // Create flow
-        const { error } = await supabase.from("jobs").insert([formData]);
+        const { error } = await supabase.from("jobs").insert([payload]);
 
         if (error) throw error;
 
@@ -89,6 +105,8 @@ const JobsManager = () => {
       requirements: job.requirements,
       sort_order: job.sort_order || 0,
       published: job.published ?? true,
+      apply_method: job.apply_method === "link" ? "link" : "form",
+      apply_url: job.apply_url ?? "",
     });
   };
 
@@ -107,16 +125,7 @@ const JobsManager = () => {
   };
 
   const resetForm = () => {
-    setFormData({
-      title: "",
-      department: "",
-      location: "",
-      type: "Full-time",
-      description: "",
-      requirements: "",
-      sort_order: 0,
-      published: true,
-    });
+    setFormData(emptyForm);
     setEditingId(null);
   };
 
@@ -213,6 +222,35 @@ const JobsManager = () => {
               />
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="apply_method">How do candidates apply?</Label>
+                <select
+                  id="apply_method"
+                  value={formData.apply_method}
+                  onChange={(e) => setFormData({ ...formData, apply_method: e.target.value as "form" | "link" })}
+                  className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <option value="form">Application form on this site</option>
+                  <option value="link">Direct link (external page)</option>
+                </select>
+              </div>
+              {formData.apply_method === "link" && (
+                <div className="space-y-2">
+                  <Label htmlFor="apply_url">Application URL</Label>
+                  <Input
+                    id="apply_url"
+                    type="url"
+                    value={formData.apply_url}
+                    onChange={(e) => setFormData({ ...formData, apply_url: e.target.value })}
+                    placeholder="https://forms.google.com/..."
+                    required
+                    className="rounded-xl border-border"
+                  />
+                </div>
+              )}
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
               <div className="space-y-2">
                 <Label htmlFor="sort_order">Sort Order</Label>
@@ -291,6 +329,7 @@ const JobsManager = () => {
                   <MapPin className="h-3 w-3 text-accent" />
                   {job.location}
                 </span>
+                <span>{job.apply_method === "link" ? "Applies via link" : "Applies via form"}</span>
                 <span>Status: <b className={job.published ? "text-green-600" : "text-amber-600"}>{job.published ? "Live" : "Draft"}</b></span>
               </div>
             </CardContent>

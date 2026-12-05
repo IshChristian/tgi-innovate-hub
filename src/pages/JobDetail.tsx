@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import LinkifiedText from "@/components/LinkifiedText";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, MapPin, Clock, Building2, Send } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, Building2, Send, ExternalLink } from "lucide-react";
 
 const JobDetail = () => {
   const { id } = useParams();
@@ -36,6 +37,17 @@ const JobDetail = () => {
       return data;
     },
   });
+
+  const isExternalApply =
+    selectedJob?.apply_method === "link" && /^https?:\/\//i.test(selectedJob.apply_url ?? "");
+
+  const handleApply = () => {
+    if (isExternalApply && selectedJob?.apply_url) {
+      window.open(selectedJob.apply_url, "_blank", "noopener,noreferrer");
+    } else {
+      setIsDialogOpen(true);
+    }
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -101,27 +113,29 @@ const JobDetail = () => {
               </div>
               <Button
                 className="bg-primary hover:bg-accent text-white font-semibold h-12 px-8 rounded-xl transition-all duration-300 shadow-md hover:shadow-lg"
-                onClick={() => setIsDialogOpen(true)}
+                onClick={handleApply}
               >
                 Apply For This Position
+                {isExternalApply && <ExternalLink className="ml-2 h-4 w-4" />}
               </Button>
             </header>
 
             <section className="rounded-2xl border border-border/80 bg-background p-8 space-y-3">
               <h2 className="text-2xl font-semibold text-primary">Job Overview</h2>
-              <p className="text-muted-foreground leading-relaxed whitespace-pre-line">{selectedJob.description}</p>
+              <p className="text-muted-foreground leading-relaxed whitespace-pre-line"><LinkifiedText text={selectedJob.description} /></p>
             </section>
 
             <section className="rounded-2xl border border-border/80 bg-background p-8 space-y-3">
               <h2 className="text-2xl font-semibold text-primary">Key Requirements</h2>
-              <p className="text-muted-foreground leading-relaxed whitespace-pre-line">{selectedJob.requirements}</p>
+              <p className="text-muted-foreground leading-relaxed whitespace-pre-line"><LinkifiedText text={selectedJob.requirements} /></p>
             </section>
 
             <Button
               className="w-full sm:w-auto bg-primary hover:bg-accent text-white font-semibold h-12 px-8 rounded-xl transition-all duration-300 shadow-md hover:shadow-lg"
-              onClick={() => setIsDialogOpen(true)}
+              onClick={handleApply}
             >
               Apply For This Position
+              {isExternalApply && <ExternalLink className="ml-2 h-4 w-4" />}
             </Button>
           </article>
         )}
