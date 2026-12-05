@@ -3,15 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { MapPin, Clock, Search, Building2, Send } from "lucide-react";
+import { Link } from "react-router-dom";
+import { MapPin, Clock, Search, Building2, ArrowRight } from "lucide-react";
 
 interface Job {
   id: string;
@@ -26,23 +23,8 @@ interface Job {
 }
 
 const Careers = () => {
-  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("All");
-  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Form State
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    github_url: "",
-    resume_url: "",
-    cover_letter: "",
-  });
-
   const { data: jobs = [], isLoading, error: jobsError } = useQuery({
     queryKey: ["jobs"],
     queryFn: async (): Promise<Job[]> => {
@@ -60,52 +42,6 @@ const Careers = () => {
     const matchesDept = selectedDepartment === "All" || job.department === selectedDepartment;
     return matchesSearch && matchesDept;
   });
-
-  const handleApplyClick = (job: Job) => {
-    setSelectedJob(job);
-    setIsDialogOpen(true);
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmitApplication = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedJob) return;
-
-    setIsSubmitting(true);
-
-    try {
-      const { error } = await supabase.from("job_applications").insert({
-        job_id: selectedJob.id,
-        name: formData.name.trim(), email: formData.email.trim(), phone: formData.phone.trim(),
-        resume_url: formData.resume_url.trim() || null, github_url: formData.github_url.trim() || null,
-        cover_letter: formData.cover_letter.trim(),
-      });
-      if (error) throw error;
-      toast({ title: "Application submitted", description: "Thank you. Our hiring team has received your application." });
-      resetForm();
-    } catch {
-      toast({ title: "Application not submitted", description: "Please try again later. Your details have not been sent.", variant: "destructive" });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const resetForm = () => {
-    setFormData({
-      name: "",
-      email: "",
-      phone: "",
-      github_url: "",
-      resume_url: "",
-      cover_letter: "",
-    });
-    setIsDialogOpen(false);
-    setSelectedJob(null);
-  };
 
   return (
     <div className="min-h-screen flex flex-col justify-between bg-gradient-to-b from-background via-background to-muted/20">
@@ -155,7 +91,7 @@ const Careers = () => {
           </div>
 
           {/* Job Postings Grid */}
-          {jobsError ? <p role="alert" className="text-center text-destructive py-10">Job listings could not load. Please try again later.</p> : filteredJobs.length === 0 ? (
+          {isLoading ? <p className="text-center text-muted-foreground py-10">Loading positions...</p> : jobsError ? <p role="alert" className="text-center text-destructive py-10">Job listings could not load. Please try again later.</p> : filteredJobs.length === 0 ? (
             <div className="text-center py-20 bg-background/40 rounded-2xl border border-dashed border-border p-8">
               <Building2 className="h-12 w-12 text-muted-foreground/60 mx-auto mb-4" />
               <h3 className="text-xl font-bold text-primary">No positions found</h3>
@@ -204,26 +140,17 @@ const Careers = () => {
                   </CardHeader>
 
                   <CardContent className="p-6 pt-2 space-y-6 flex-grow flex flex-col justify-between">
-                    <div className="space-y-4">
-                      <div>
-                        <h4 className="text-sm font-bold text-primary mb-1.5">Job Overview</h4>
-                        <p className="text-muted-foreground text-sm leading-relaxed">
-                          {job.description}
-                        </p>
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-primary mb-1.5">Key Requirements</h4>
-                        <p className="text-muted-foreground text-sm leading-relaxed">
-                          {job.requirements}
-                        </p>
-                      </div>
-                    </div>
+                    <p className="text-muted-foreground text-sm leading-relaxed line-clamp-3">
+                      {job.description}
+                    </p>
 
                     <Button
+                      asChild
                       className="w-full bg-primary hover:bg-accent text-white font-semibold py-2.5 rounded-xl transition-all duration-300 shadow-md hover:shadow-lg mt-4"
-                      onClick={() => handleApplyClick(job)}
                     >
-                      Apply For This Position
+                      <Link to={`/careers/${job.id}`}>
+                        View Details <ArrowRight className="ml-2 h-4 w-4" />
+                      </Link>
                     </Button>
                   </CardContent>
                 </Card>
@@ -232,138 +159,6 @@ const Careers = () => {
           )}
         </section>
       </main>
-
-      {/* Application Dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[90%] max-h-screen overflow-auto rounded-3xl border border-border bg-background p-8 sm:p-10 flex flex-col justify-center mx-auto">
-          <DialogHeader className="space-y-3 text-center">
-            <DialogTitle className="text-3xl font-extrabold text-primary text-center">
-              Apply for {selectedJob?.title}
-            </DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground text-center max-w-md mx-auto">
-              Please fill out the form below to submit your application to our hiring team.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleSubmitApplication} className="space-y-6 pt-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div className="space-y-2">
-                <Label htmlFor="name" className="text-sm font-semibold text-primary">Full Name</Label>
-                <Input
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  placeholder="John Doe"
-                  required
-                  disabled={isSubmitting}
-                  className="rounded-xl h-11 border-border"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-semibold text-primary">Email Address</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  placeholder="john@example.com"
-                  required
-                  disabled={isSubmitting}
-                  className="rounded-xl h-11 border-border"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div className="space-y-2">
-                <Label htmlFor="phone" className="text-sm font-semibold text-primary">Phone Number</Label>
-                <Input
-                  id="phone"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleInputChange}
-                  placeholder="+250 788 123 456"
-                  required
-                  disabled={isSubmitting}
-                  className="rounded-xl h-11 border-border"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="github_url" className="text-sm font-semibold text-primary">GitHub/Portfolio Link</Label>
-                <Input
-                  id="github_url"
-                  name="github_url"
-                  value={formData.github_url}
-                  onChange={handleInputChange}
-                  placeholder="https://github.com/johndoe"
-                  disabled={isSubmitting}
-                  className="rounded-xl h-11 border-border"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="resume_url" className="text-sm font-semibold text-primary">Resume Link (PDF/Google Drive, optional)</Label>
-              <Input
-                id="resume_url"
-                name="resume_url"
-                value={formData.resume_url}
-                onChange={handleInputChange}
-                placeholder="https://drive.google.com/..."
-                disabled={isSubmitting}
-                className="rounded-xl h-11 border-border"
-              />
-              
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="cover_letter" className="text-sm font-semibold text-primary">Cover Letter / Message</Label>
-              <Textarea
-                id="cover_letter"
-                name="cover_letter"
-                value={formData.cover_letter}
-                onChange={handleInputChange}
-                placeholder="Tell us why you are a great fit for this role..."
-                required
-                disabled={isSubmitting}
-                rows={4}
-                className="rounded-xl border-border resize-none"
-              />
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={resetForm}
-                disabled={isSubmitting}
-                className="rounded-xl"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-xl px-6 h-11"
-              >
-                {isSubmitting ? (
-                  <span className="flex items-center gap-2">
-                    <span className="animate-spin rounded-full h-4.5 w-4.5 border-b-2 border-white"></span>
-                    Submitting...
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2">
-                    <Send className="h-4 w-4" />
-                    Submit Application
-                  </span>
-                )}
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       <Footer />
     </div>
